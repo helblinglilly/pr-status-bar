@@ -4,13 +4,14 @@ import unittest
 
 from datetime import datetime, timezone
 
-from pr_status_core import Summary, parse, parse_merged, time_ago
+from pr_status_core import Summary, group, parse, parse_merged, time_ago
 
 SENIOR = [{"state": "APPROVED", "author": {"login": "senior"}}]
 
 
-def pr(reviews, threads=(), decision="APPROVED", mergeable="MERGEABLE", checks="SUCCESS", number=1):
+def pr(reviews, threads=(), decision="APPROVED", mergeable="MERGEABLE", checks="SUCCESS", number=1, base="main", head=None):
     return {
+        "baseRefName": base, "headRefName": head or f"branch-{number}",
         "number": number, "title": "t", "url": f"https://github.com/o/r/pull/{number}", "isDraft": False,
         "reviewDecision": decision, "mergeable": mergeable,
         "repository": {"nameWithOwner": "o/r"},
@@ -61,6 +62,31 @@ class ParseTest(unittest.TestCase):
     def test_ready_prs_sort_first(self):
         prs = parse_nodes(pr([], number=1), pr(SENIOR, number=2))
         self.assertEqual([p.number for p in prs], [2, 1])
+
+
+class StackTest(unittest.TestCase):
+    def test_chain_is_grouped_bottom_first(self):
+        prs = parse_nodes(pr([], number=3, base="b2", head="b3"), pr([], number=1, head="b1"), pr([], number=2, base="b1", head="b2"),
+                          pr([], number=9, head="solo"))
+        items = group(sorted(prs, key=lambda p: p.number))
+        self.assertEqual(len(items), 2)
+        self.assertEqual([(e.pr.number, e.depth) for e in items[0]], [(1, 0), (2, 1), (3, 2)])
+        self.assertEqual(items[1].number, 9)
+
+    def test_branching_stack_stays_together(self):
+        prs = parse_nodes(pr([], number=1, head="a"), pr([], number=2, base="a"), pr([], number=3, base="a"))
+        [stack] = group(prs)
+        self.assertEqual([(e.pr.number, e.depth) for e in stack], [(1, 0), (2, 1), (3, 1)])
+
+    def test_same_branch_name_in_another_repo_is_not_a_stack(self):
+        other = pr([], number=2, base="b1")
+        other["repository"] = {"nameWithOwner": "o/other"}
+        self.assertEqual(len(group(parse_nodes(pr([], number=1, head="b1"), other))), 2)
+
+    def test_cycle_does_not_hang_or_drop_prs(self):
+        prs = parse_nodes(pr([], number=1, base="b2", head="b1"), pr([], number=2, base="b1", head="b2"))
+        items = group(prs)
+        self.assertEqual(sum(len(i) if isinstance(i, list) else 1 for i in items), 2)
 
 
 class SummaryTest(unittest.TestCase):

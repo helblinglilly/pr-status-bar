@@ -21,6 +21,10 @@ public struct PullRequest: Identifiable, Sendable, Equatable {
     public let number: Int
     public let title: String
     public let url: URL
+    /// Branch this PR merges into, and the branch it comes from. A PR whose base
+    /// is another PR's head is stacked on top of it.
+    public let baseRef: String
+    public let headRef: String
     public let isDraft: Bool
     public let reviewDecision: ReviewDecision?
     public let hasConflicts: Bool

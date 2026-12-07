@@ -41,10 +41,11 @@ struct MenuContentView: View {
             Divider()
             // A ScrollView has no ideal height, so a MenuBarExtra window collapses
             // it to zero. Only scroll when the rows outgrow the cap, at a fixed height.
-            if CGFloat(prs.count) * PRRow.height > Self.maxListHeight {
-                ScrollView { rows(prs) }.frame(height: Self.maxListHeight)
+            let items = Stacks.group(prs)
+            if Self.height(of: items) > Self.maxListHeight {
+                ScrollView { rows(items) }.frame(height: Self.maxListHeight)
             } else {
-                rows(prs)
+                rows(items)
             }
         }
     }
@@ -71,13 +72,34 @@ struct MenuContentView: View {
 
     private static let maxListHeight: CGFloat = 520
 
-    private func rows(_ prs: [PullRequest]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(prs) { pr in
-                Button { openURL(pr.url) } label: { PRRow(pr: pr) }
-                    .buttonStyle(.plain)
+    private static func height(of items: [ListItem]) -> CGFloat {
+        items.reduce(0) { total, item in
+            switch item {
+            case .single: total + PRRow.height
+            case .stack(let entries): total + StackHeader.height + CGFloat(entries.count) * PRRow.height
             }
         }
+    }
+
+    private func rows(_ items: [ListItem]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(items) { item in
+                switch item {
+                case .single(let pr):
+                    row(pr)
+                case .stack(let entries):
+                    StackHeader(entries: entries)
+                    ForEach(entries) { entry in
+                        row(entry.pr, depth: entry.depth)
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ pr: PullRequest, depth: Int = 0) -> some View {
+        Button { openURL(pr.url) } label: { PRRow(pr: pr, depth: depth) }
+            .buttonStyle(.plain)
     }
 
     private var footer: some View {
@@ -163,10 +185,36 @@ private struct MergedRow: View {
     }
 }
 
+/// Labels a run of stacked PRs. The rows under it are indented one step per level of the stack.
+private struct StackHeader: View {
+    static let height: CGFloat = 22
+
+    let entries: [StackEntry]
+
+    var body: some View {
+        let ready = entries.filter(\.pr.isReady).count
+        HStack(spacing: 6) {
+            Image(systemName: "square.stack.3d.up")
+            Text("Stack of \(entries.count)")
+            Text("·  \(ready) ready").foregroundStyle(.tertiary)
+            Spacer()
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
+        .background(Color(nsColor: .quaternaryLabelColor).opacity(0.5))
+        .overlay(alignment: .bottom) { Color(nsColor: .separatorColor).frame(height: 1) }
+        .help(entries.map { "#\($0.pr.number)" }.joined(separator: " → "))
+    }
+}
+
 private struct PRRow: View {
     static let height: CGFloat = 28
+    static let indent: CGFloat = 14
 
     let pr: PullRequest
+    var depth = 0
 
     var body: some View {
         HStack(spacing: 8) {
@@ -191,7 +239,8 @@ private struct PRRow: View {
             merge
         }
         .font(.system(size: 12))
-        .padding(.horizontal, 12)
+        .padding(.leading, 12 + CGFloat(depth) * Self.indent)
+        .padding(.trailing, 12)
         .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
         .overlay(alignment: .bottom) { Color(nsColor: .separatorColor).frame(height: 1) }
         .contentShape(Rectangle())

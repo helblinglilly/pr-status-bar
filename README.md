@@ -13,6 +13,9 @@ Menu bar reads `ready/total` with a seal when nothing needs you, or
 **Ready** = not draft, a senior approved, no unresolved threads, CI green, no conflicts.
 **Needs you** = changes requested, unresolved threads, conflicts or red CI.
 
+Stacked PRs (a PR whose base branch is another PR's head branch) are grouped under a
+"Stack of N" header, bottom PR first and indented one step per level.
+
 Click a row to open the PR. Polls every 2 minutes.
 
 The macOS dropdown has a **Merged** tab (the Linux tray a **Merged** submenu) listing your last

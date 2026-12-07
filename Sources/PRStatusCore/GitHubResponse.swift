@@ -31,7 +31,7 @@ public enum Config {
       search(query: "\(searchQuery)", type: ISSUE, first: 50) {
         nodes {
           ... on PullRequest {
-            number title url isDraft reviewDecision mergeable
+            number title url isDraft reviewDecision mergeable baseRefName headRefName
             repository { nameWithOwner }
             latestOpinionatedReviews(first: 50) { nodes { state author { login } } }
             reviewThreads(first: 100) { nodes { isResolved } }
@@ -76,6 +76,8 @@ private struct RawPR: Decodable {
     let isDraft: Bool
     let reviewDecision: ReviewDecision?
     let mergeable: String
+    let baseRefName: String
+    let headRefName: String
     let repository: Repo
     let latestOpinionatedReviews: Nodes<Review>
     let reviewThreads: Nodes<Thread>
@@ -123,6 +125,8 @@ public enum GitHubResponse {
                 number: raw.number,
                 title: raw.title,
                 url: raw.url,
+                baseRef: raw.baseRefName,
+                headRef: raw.headRefName,
                 isDraft: raw.isDraft,
                 reviewDecision: raw.reviewDecision,
                 hasConflicts: raw.mergeable == "CONFLICTING",

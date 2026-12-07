@@ -52,7 +52,7 @@ def find_gh():
     return shutil.which("gh") or next((p for p in GH_CANDIDATES if os.access(p, os.X_OK)), None)
 
 
-def row_label(pr: core.PullRequest) -> str:
+def row_label(pr: core.PullRequest, depth: int = 0) -> str:
     status = "✅" if pr.is_ready else "❗" if pr.needs_author else "⏳"
     review = {"APPROVED": "👍", "CHANGES_REQUESTED": "⛔"}.get(pr.review_decision, "👀")
     senior = "⭐" if pr.senior_approved else "➖"
@@ -61,7 +61,13 @@ def row_label(pr: core.PullRequest) -> str:
     threads = f" 💬{pr.open_threads}" if pr.open_threads else ""
     title = pr.title if len(pr.title) <= TITLE_WIDTH else pr.title[: TITLE_WIDTH - 1] + "…"
     # Fixed-width cells first, so rows line up even in a proportional menu font.
-    return f"{status}  {review}{senior}{checks}{merge}{threads}  #{pr.number} {title}"
+    branch = "    " * (depth - 1) + "└ " if depth else ""
+    return f"{status}  {review}{senior}{checks}{merge}{threads}  {branch}#{pr.number} {title}"
+
+
+def stack_label(entries) -> str:
+    ready = sum(e.pr.is_ready for e in entries)
+    return f"📚 Stack of {len(entries)} · {ready} ready"
 
 
 def merged_label(pr: core.MergedPullRequest) -> str:
@@ -122,7 +128,14 @@ class App:
 
         summary = core.Summary.of(prs)
         icon = "emblem-important" if summary.needs_author else "emblem-default"
-        items = [self.pr_item(pr) for pr in prs] or [self.note("No open PRs. Go touch grass.")]
+        items = []
+        for entry in core.group(prs):
+            if isinstance(entry, list):
+                items.append(self.note(stack_label(entry)))
+                items.extend(self.pr_item(e.pr, e.depth) for e in entry)
+            else:
+                items.append(self.pr_item(entry))
+        items = items or [self.note("No open PRs. Go touch grass.")]
         self.show(icon, summary.label, items)
         self.fetch_merged()
 
@@ -202,8 +215,8 @@ class App:
         self.menu = menu
         self.indicator.set_menu(menu)
 
-    def pr_item(self, pr):
-        return self.action(row_label(pr), lambda _: webbrowser.open(pr.url))
+    def pr_item(self, pr, depth=0):
+        return self.action(row_label(pr, depth), lambda _: webbrowser.open(pr.url))
 
     def merged_item(self, pr):
         return self.action(merged_label(pr), lambda _: webbrowser.open(pr.url))

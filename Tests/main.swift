@@ -11,13 +11,27 @@ private func check(_ condition: Bool, _ message: String, line: Int = #line) {
     }
 }
 
+private func node(number: Int, base: String = "main", head: String? = nil, repo: String = "o/r") -> String {
+    """
+    {"number":\(number),"title":"t","url":"https://github.com/o/r/pull/\(number)","isDraft":false,
+     "reviewDecision":null,"mergeable":"MERGEABLE","baseRefName":"\(base)","headRefName":"\(head ?? "b\(number)")",
+     "repository":{"nameWithOwner":"\(repo)"},
+     "latestOpinionatedReviews":{"nodes":[]},"reviewThreads":{"nodes":[]},"commits":{"nodes":[]}}
+    """
+}
+
+private func parseNodes(_ nodes: [String]) -> [PullRequest] {
+    let json = #"{"data":{"organization":null,"search":{"nodes":[\#(nodes.joined(separator: ","))]}}}"#
+    return try! GitHubResponse.parse(Data(json.utf8))
+}
+
 private func parse(reviews: String, threads: String = "[]", decision: String = "\"APPROVED\"", mergeable: String = "MERGEABLE") -> PullRequest {
     let json = """
     {"data":{
       "organization":{"team":{"members":{"nodes":[{"login":"senior"}]}}},
       "search":{"nodes":[{
         "number":1,"title":"t","url":"https://github.com/o/r/pull/1","isDraft":false,
-        "reviewDecision":\(decision),"mergeable":"\(mergeable)",
+        "reviewDecision":\(decision),"mergeable":"\(mergeable)","baseRefName":"main","headRefName":"b1",
         "repository":{"nameWithOwner":"o/r"},
         "latestOpinionatedReviews":{"nodes":\(reviews)},
         "reviewThreads":{"nodes":\(threads)},
@@ -67,6 +81,27 @@ do {
     let json = #"{"data":{"search":{"nodes":[\#(nodes)]}}}"#
     let prs = try! GitHubResponse.parseMerged(Data(json.utf8))
     check(prs.map(\.number) == [4, 6, 2, 3, 5], "five most recently merged, newest first")
+}
+
+do {
+    let prs = parseNodes([node(number: 1), node(number: 2, base: "b1"), node(number: 3, base: "b2"), node(number: 9)])
+    let items = Stacks.group(prs)
+    check(items.count == 2, "chain plus a lone PR make two items")
+    if case .stack(let entries) = items[0] {
+        check(entries.map(\.pr.number) == [1, 2, 3] && entries.map(\.depth) == [0, 1, 2], "chain is ordered bottom first")
+    } else { check(false, "first item is a stack") }
+    check(items[1] == .single(prs[3]), "lone PR stays single")
+}
+
+do {
+    let prs = parseNodes([node(number: 1), node(number: 2, base: "b1", repo: "o/other")])
+    check(Stacks.group(prs).count == 2, "same branch name in another repo is not a stack")
+}
+
+do {
+    let prs = parseNodes([node(number: 1, base: "b2"), node(number: 2, base: "b1")])
+    let shown = Stacks.group(prs).reduce(0) { n, item in if case .stack(let e) = item { n + e.count } else { n + 1 } }
+    check(shown == 2, "a branch cycle neither hangs nor drops PRs")
 }
 
 if failures > 0 {

@@ -38,7 +38,7 @@ query {
   search(query: "%s", type: ISSUE, first: 50) {
     nodes {
       ... on PullRequest {
-        number title url isDraft reviewDecision mergeable
+        number title url isDraft reviewDecision mergeable baseRefName headRefName
         repository { nameWithOwner }
         latestOpinionatedReviews(first: 50) { nodes { state author { login } } }
         reviewThreads(first: 100) { nodes { isResolved } }
@@ -56,6 +56,8 @@ class PullRequest:
     number: int
     title: str
     url: str
+    base_ref: str  # branch it merges into; another PR's head_ref means it is stacked on it
+    head_ref: str
     is_draft: bool
     review_decision: str | None  # APPROVED, CHANGES_REQUESTED, REVIEW_REQUIRED
     has_conflicts: bool
@@ -135,6 +137,8 @@ def parse(text: str) -> list[PullRequest]:
                 number=raw["number"],
                 title=raw["title"],
                 url=raw["url"],
+                base_ref=raw["baseRefName"],
+                head_ref=raw["headRefName"],
                 is_draft=raw["isDraft"],
                 review_decision=raw.get("reviewDecision"),
                 has_conflicts=raw["mergeable"] == "CONFLICTING",
@@ -180,3 +184,43 @@ def time_ago(then: datetime, now: datetime | None = None) -> str:
         if seconds >= size:
             return f"{seconds // size} {unit} ago"
     return "just now"
+
+
+@dataclass(frozen=True)
+class StackEntry:
+    pr: PullRequest
+    depth: int  # 0 for the bottom PR, 1 for PRs on top of it, and so on
+
+
+def group(prs: list[PullRequest]) -> list[PullRequest | list[StackEntry]]:
+    """Group PRs into stacks: a PR whose base branch is another PR's head branch
+    (same repo) sits on top of it. Lone PRs stay as they are, a stack is a list of
+    entries, bottom first. Items keep the order of `prs` by their bottom PR."""
+
+    def parent(pr: PullRequest) -> PullRequest | None:
+        return next((p for p in prs if p.repo == pr.repo and p.head_ref == pr.base_ref and p is not pr), None)
+
+    children: dict[tuple[str, int], list[PullRequest]] = {}
+    for pr in prs:
+        if (above := parent(pr)) is not None:
+            children.setdefault((above.repo, above.number), []).append(pr)
+
+    seen: set[tuple[str, int]] = set()
+
+    def walk(pr: PullRequest, depth: int) -> list[StackEntry]:
+        key = (pr.repo, pr.number)
+        if key in seen:
+            return []
+        seen.add(key)
+        kids = sorted(children.get(key, []), key=lambda k: k.number)
+        return [StackEntry(pr, depth)] + [e for kid in kids for e in walk(kid, depth + 1)]
+
+    items: list[PullRequest | list[StackEntry]] = []
+    # Roots first; anything left over is part of a branch-name cycle, so show it as-is.
+    for pr in [p for p in prs if parent(p) is None] + prs:
+        entries = walk(pr, 0)
+        if len(entries) > 1:
+            items.append(entries)
+        elif entries:
+            items.append(entries[0].pr)
+    return items
