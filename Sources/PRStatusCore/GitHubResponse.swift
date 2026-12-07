@@ -32,6 +32,7 @@ public enum Config {
         nodes {
           ... on PullRequest {
             number title url isDraft reviewDecision mergeable baseRefName headRefName
+            stack { number }
             repository { nameWithOwner }
             latestOpinionatedReviews(first: 50) { nodes { state author { login } } }
             reviewThreads(first: 100) { nodes { isResolved } }
@@ -60,6 +61,7 @@ private struct Response: Decodable {
 
 private struct RawPR: Decodable {
     struct Repo: Decodable { let nameWithOwner: String }
+    struct Stack: Decodable { let number: Int }
     struct Review: Decodable { let state: String; let author: Login? }
     struct Thread: Decodable { let isResolved: Bool }
     struct Commit: Decodable {
@@ -78,6 +80,7 @@ private struct RawPR: Decodable {
     let mergeable: String
     let baseRefName: String
     let headRefName: String
+    let stack: Stack?
     let repository: Repo
     let latestOpinionatedReviews: Nodes<Review>
     let reviewThreads: Nodes<Thread>
@@ -127,6 +130,7 @@ public enum GitHubResponse {
                 url: raw.url,
                 baseRef: raw.baseRefName,
                 headRef: raw.headRefName,
+                stackNumber: raw.stack?.number,
                 isDraft: raw.isDraft,
                 reviewDecision: raw.reviewDecision,
                 hasConflicts: raw.mergeable == "CONFLICTING",

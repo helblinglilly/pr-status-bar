@@ -20,6 +20,13 @@ public enum ListItem: Identifiable, Sendable, Equatable {
 }
 
 public enum Stacks {
+    /// GitHub's page for the stack, when its PRs were made with GitHub stacked PRs
+    /// (github.com/<repo>/stack/<number>). Stacks found only by branch names have none.
+    public static func url(_ entries: [StackEntry]) -> URL? {
+        guard let pr = entries.first(where: { $0.pr.stackNumber != nil }), let number = pr.pr.stackNumber else { return nil }
+        return URL(string: "https://github.com/\(pr.pr.repo)/stack/\(number)")
+    }
+
     /// Groups PRs into stacks: a PR whose base branch is another PR's head branch
     /// (same repo) sits on top of that PR. Lone PRs stay single. Items keep the
     /// order of `prs` by their bottom PR; inside a stack the bottom comes first.

@@ -88,7 +88,12 @@ struct MenuContentView: View {
                 case .single(let pr):
                     row(pr)
                 case .stack(let entries):
-                    StackHeader(entries: entries)
+                    if let url = Stacks.url(entries) {
+                        Button { openURL(url) } label: { StackHeader(entries: entries, opensStack: true) }
+                            .buttonStyle(.plain)
+                    } else {
+                        StackHeader(entries: entries)
+                    }
                     ForEach(entries) { entry in
                         row(entry.pr, depth: entry.depth)
                     }
@@ -190,6 +195,7 @@ private struct StackHeader: View {
     static let height: CGFloat = 22
 
     let entries: [StackEntry]
+    var opensStack = false
 
     var body: some View {
         let ready = entries.filter(\.pr.isReady).count
@@ -198,6 +204,7 @@ private struct StackHeader: View {
             Text("Stack of \(entries.count)")
             Text("·  \(ready) ready").foregroundStyle(.tertiary)
             Spacer()
+            if opensStack { Image(systemName: "arrow.up.right") }
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
@@ -205,7 +212,8 @@ private struct StackHeader: View {
         .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
         .background(Color(nsColor: .quaternaryLabelColor).opacity(0.5))
         .overlay(alignment: .bottom) { Color(nsColor: .separatorColor).frame(height: 1) }
-        .help(entries.map { "#\($0.pr.number)" }.joined(separator: " → "))
+        .contentShape(Rectangle())
+        .help((opensStack ? "Open the stack on GitHub: " : "") + entries.map { "#\($0.pr.number)" }.joined(separator: " → "))
     }
 }
 

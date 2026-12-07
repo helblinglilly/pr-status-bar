@@ -25,6 +25,8 @@ public struct PullRequest: Identifiable, Sendable, Equatable {
     /// is another PR's head is stacked on top of it.
     public let baseRef: String
     public let headRef: String
+    /// Number of the GitHub stack this PR belongs to, when it was made with GitHub's stacked PRs.
+    public let stackNumber: Int?
     public let isDraft: Bool
     public let reviewDecision: ReviewDecision?
     public let hasConflicts: Bool

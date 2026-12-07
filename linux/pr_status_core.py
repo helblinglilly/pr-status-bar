@@ -39,6 +39,7 @@ query {
     nodes {
       ... on PullRequest {
         number title url isDraft reviewDecision mergeable baseRefName headRefName
+        stack { number }
         repository { nameWithOwner }
         latestOpinionatedReviews(first: 50) { nodes { state author { login } } }
         reviewThreads(first: 100) { nodes { isResolved } }
@@ -58,6 +59,7 @@ class PullRequest:
     url: str
     base_ref: str  # branch it merges into; another PR's head_ref means it is stacked on it
     head_ref: str
+    stack_number: int | None  # GitHub stacked PRs number, if it belongs to one
     is_draft: bool
     review_decision: str | None  # APPROVED, CHANGES_REQUESTED, REVIEW_REQUIRED
     has_conflicts: bool
@@ -139,6 +141,7 @@ def parse(text: str) -> list[PullRequest]:
                 url=raw["url"],
                 base_ref=raw["baseRefName"],
                 head_ref=raw["headRefName"],
+                stack_number=(raw.get("stack") or {}).get("number"),
                 is_draft=raw["isDraft"],
                 review_decision=raw.get("reviewDecision"),
                 has_conflicts=raw["mergeable"] == "CONFLICTING",
@@ -224,3 +227,10 @@ def group(prs: list[PullRequest]) -> list[PullRequest | list[StackEntry]]:
         elif entries:
             items.append(entries[0].pr)
     return items
+
+
+def stack_url(entries: list[StackEntry]) -> str | None:
+    """GitHub's page for the stack, when its PRs were made with GitHub stacked PRs.
+    Stacks found only by branch names have none."""
+    pr = next((e.pr for e in entries if e.pr.stack_number is not None), None)
+    return f"https://github.com/{pr.repo}/stack/{pr.stack_number}" if pr else None

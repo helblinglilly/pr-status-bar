@@ -11,10 +11,10 @@ private func check(_ condition: Bool, _ message: String, line: Int = #line) {
     }
 }
 
-private func node(number: Int, base: String = "main", head: String? = nil, repo: String = "o/r") -> String {
+private func node(number: Int, base: String = "main", head: String? = nil, repo: String = "o/r", stack: Int? = nil) -> String {
     """
     {"number":\(number),"title":"t","url":"https://github.com/o/r/pull/\(number)","isDraft":false,
-     "reviewDecision":null,"mergeable":"MERGEABLE","baseRefName":"\(base)","headRefName":"\(head ?? "b\(number)")",
+     "reviewDecision":null,"mergeable":"MERGEABLE","baseRefName":"\(base)","headRefName":"\(head ?? "b\(number)")","stack":\(stack.map { #"{"number":\#($0)}"# } ?? "null"),
      "repository":{"nameWithOwner":"\(repo)"},
      "latestOpinionatedReviews":{"nodes":[]},"reviewThreads":{"nodes":[]},"commits":{"nodes":[]}}
     """
@@ -31,7 +31,7 @@ private func parse(reviews: String, threads: String = "[]", decision: String = "
       "organization":{"team":{"members":{"nodes":[{"login":"senior"}]}}},
       "search":{"nodes":[{
         "number":1,"title":"t","url":"https://github.com/o/r/pull/1","isDraft":false,
-        "reviewDecision":\(decision),"mergeable":"\(mergeable)","baseRefName":"main","headRefName":"b1",
+        "reviewDecision":\(decision),"mergeable":"\(mergeable)","baseRefName":"main","headRefName":"b1","stack":null,
         "repository":{"nameWithOwner":"o/r"},
         "latestOpinionatedReviews":{"nodes":\(reviews)},
         "reviewThreads":{"nodes":\(threads)},
@@ -91,6 +91,15 @@ do {
         check(entries.map(\.pr.number) == [1, 2, 3] && entries.map(\.depth) == [0, 1, 2], "chain is ordered bottom first")
     } else { check(false, "first item is a stack") }
     check(items[1] == .single(prs[3]), "lone PR stays single")
+}
+
+do {
+    let prs = parseNodes([node(number: 1), node(number: 2, base: "b1", stack: 7)])
+    guard case .stack(let entries) = Stacks.group(prs)[0] else { fatalError("expected a stack") }
+    check(Stacks.url(entries)?.absoluteString == "https://github.com/o/r/stack/7", "stack URL comes from the GitHub stack number")
+    let plain = parseNodes([node(number: 1), node(number: 2, base: "b1")])
+    guard case .stack(let plainEntries) = Stacks.group(plain)[0] else { fatalError("expected a stack") }
+    check(Stacks.url(plainEntries) == nil, "branch-only stack has no GitHub URL")
 }
 
 do {

@@ -4,13 +4,14 @@ import unittest
 
 from datetime import datetime, timezone
 
-from pr_status_core import Summary, group, parse, parse_merged, time_ago
+from pr_status_core import Summary, group, parse, parse_merged, stack_url, time_ago
 
 SENIOR = [{"state": "APPROVED", "author": {"login": "senior"}}]
 
 
-def pr(reviews, threads=(), decision="APPROVED", mergeable="MERGEABLE", checks="SUCCESS", number=1, base="main", head=None):
+def pr(reviews, threads=(), decision="APPROVED", mergeable="MERGEABLE", checks="SUCCESS", number=1, base="main", head=None, stack=None):
     return {
+        "stack": {"number": stack} if stack else None,
         "baseRefName": base, "headRefName": head or f"branch-{number}",
         "number": number, "title": "t", "url": f"https://github.com/o/r/pull/{number}", "isDraft": False,
         "reviewDecision": decision, "mergeable": mergeable,
@@ -77,6 +78,12 @@ class StackTest(unittest.TestCase):
         prs = parse_nodes(pr([], number=1, head="a"), pr([], number=2, base="a"), pr([], number=3, base="a"))
         [stack] = group(prs)
         self.assertEqual([(e.pr.number, e.depth) for e in stack], [(1, 0), (2, 1), (3, 1)])
+
+    def test_stack_url_comes_from_the_github_stack_number(self):
+        [stack] = group(parse_nodes(pr([], number=1, head="b1"), pr([], number=2, base="b1", stack=7)))
+        self.assertEqual(stack_url(stack), "https://github.com/o/r/stack/7")
+        [plain] = group(parse_nodes(pr([], number=1, head="b1"), pr([], number=2, base="b1")))
+        self.assertIsNone(stack_url(plain))
 
     def test_same_branch_name_in_another_repo_is_not_a_stack(self):
         other = pr([], number=2, base="b1")

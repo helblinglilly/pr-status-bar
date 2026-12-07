@@ -67,7 +67,7 @@ def row_label(pr: core.PullRequest, depth: int = 0) -> str:
 
 def stack_label(entries) -> str:
     ready = sum(e.pr.is_ready for e in entries)
-    return f"📚 Stack of {len(entries)} · {ready} ready"
+    return f"📚 Stack of {len(entries)} · {ready} ready" + (" ↗" if core.stack_url(entries) else "")
 
 
 def merged_label(pr: core.MergedPullRequest) -> str:
@@ -131,7 +131,11 @@ class App:
         items = []
         for entry in core.group(prs):
             if isinstance(entry, list):
-                items.append(self.note(stack_label(entry)))
+                url = core.stack_url(entry)
+                if url:
+                    items.append(self.action(stack_label(entry), lambda _, url=url: webbrowser.open(url)))
+                else:
+                    items.append(self.note(stack_label(entry)))
                 items.extend(self.pr_item(e.pr, e.depth) for e in entry)
             else:
                 items.append(self.pr_item(entry))
