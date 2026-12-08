@@ -87,10 +87,10 @@ do {
     let prs = parseNodes([node(number: 1), node(number: 2, base: "b1"), node(number: 3, base: "b2"), node(number: 9)])
     let items = Stacks.group(prs)
     check(items.count == 2, "chain plus a lone PR make two items")
-    if case .stack(let entries) = items[0] {
+    check(items[0] == .single(prs[3]), "lone PRs come before stacks")
+    if case .stack(let entries) = items[1] {
         check(entries.map(\.pr.number) == [1, 2, 3] && entries.map(\.depth) == [0, 1, 2], "chain is ordered bottom first")
     } else { check(false, "first item is a stack") }
-    check(items[1] == .single(prs[3]), "lone PR stays single")
 }
 
 do {

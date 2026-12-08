@@ -197,8 +197,9 @@ class StackEntry:
 
 def group(prs: list[PullRequest]) -> list[PullRequest | list[StackEntry]]:
     """Group PRs into stacks: a PR whose base branch is another PR's head branch
-    (same repo) sits on top of it. Lone PRs stay as they are, a stack is a list of
-    entries, bottom first. Items keep the order of `prs` by their bottom PR."""
+    (same repo) sits on top of it. Lone PRs stay as they are and come first, so
+    none can read as part of a stack below; a stack is a list of entries, bottom first.
+    Within each kind, items keep the order of `prs` by their bottom PR."""
 
     def parent(pr: PullRequest) -> PullRequest | None:
         return next((p for p in prs if p.repo == pr.repo and p.head_ref == pr.base_ref and p is not pr), None)
@@ -226,7 +227,7 @@ def group(prs: list[PullRequest]) -> list[PullRequest | list[StackEntry]]:
             items.append(entries)
         elif entries:
             items.append(entries[0].pr)
-    return items
+    return [i for i in items if not isinstance(i, list)] + [i for i in items if isinstance(i, list)]
 
 
 def stack_url(entries: list[StackEntry]) -> str | None:

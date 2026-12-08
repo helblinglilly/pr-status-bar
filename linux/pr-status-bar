@@ -131,6 +131,7 @@ class App:
         items = []
         for entry in core.group(prs):
             if isinstance(entry, list):
+                items.append(Gtk.SeparatorMenuItem())
                 url = core.stack_url(entry)
                 if url:
                     items.append(self.action(stack_label(entry), lambda _, url=url: webbrowser.open(url)))

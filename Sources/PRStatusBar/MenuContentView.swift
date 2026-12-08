@@ -95,15 +95,15 @@ struct MenuContentView: View {
                         StackHeader(entries: entries)
                     }
                     ForEach(entries) { entry in
-                        row(entry.pr, depth: entry.depth)
+                        row(entry.pr, depth: entry.depth, inStack: true)
                     }
                 }
             }
         }
     }
 
-    private func row(_ pr: PullRequest, depth: Int = 0) -> some View {
-        Button { openURL(pr.url) } label: { PRRow(pr: pr, depth: depth) }
+    private func row(_ pr: PullRequest, depth: Int = 0, inStack: Bool = false) -> some View {
+        Button { openURL(pr.url) } label: { PRRow(pr: pr, depth: depth, inStack: inStack) }
             .buttonStyle(.plain)
     }
 
@@ -190,6 +190,11 @@ private struct MergedRow: View {
     }
 }
 
+/// Runs down the left edge of a stack's header and rows, so the rows read as one block.
+private struct StackBar: View {
+    var body: some View { Color.accentColor.frame(width: 3) }
+}
+
 /// Labels a run of stacked PRs. The rows under it are indented one step per level of the stack.
 private struct StackHeader: View {
     static let height: CGFloat = 22
@@ -211,6 +216,7 @@ private struct StackHeader: View {
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
         .background(Color(nsColor: .quaternaryLabelColor).opacity(0.5))
+        .overlay(alignment: .leading) { StackBar() }
         .overlay(alignment: .bottom) { Color(nsColor: .separatorColor).frame(height: 1) }
         .contentShape(Rectangle())
         .help((opensStack ? "Open the stack on GitHub: " : "") + entries.map { "#\($0.pr.number)" }.joined(separator: " → "))
@@ -223,6 +229,7 @@ private struct PRRow: View {
 
     let pr: PullRequest
     var depth = 0
+    var inStack = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -251,6 +258,7 @@ private struct PRRow: View {
         .padding(.trailing, 12)
         .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
         .overlay(alignment: .bottom) { Color(nsColor: .separatorColor).frame(height: 1) }
+        .overlay(alignment: .leading) { if inStack { StackBar() } }
         .contentShape(Rectangle())
     }
 

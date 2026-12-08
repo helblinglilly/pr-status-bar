@@ -28,8 +28,10 @@ public enum Stacks {
     }
 
     /// Groups PRs into stacks: a PR whose base branch is another PR's head branch
-    /// (same repo) sits on top of that PR. Lone PRs stay single. Items keep the
-    /// order of `prs` by their bottom PR; inside a stack the bottom comes first.
+    /// (same repo) sits on top of that PR. Lone PRs stay single and
+    /// come first, so none of them can read as part of the stack below. Within each
+    /// kind, items keep the order of `prs` by their bottom PR; inside a stack the
+    /// bottom comes first.
     public static func group(_ prs: [PullRequest]) -> [ListItem] {
         func parent(of pr: PullRequest) -> PullRequest? {
             prs.first { $0.repo == pr.repo && $0.headRef == pr.baseRef && $0.id != pr.id }
@@ -50,6 +52,7 @@ public enum Stacks {
             if entries.count > 1 { items.append(.stack(entries)) }
             else if let only = entries.first { items.append(.single(only.pr)) }
         }
-        return items
+        return items.filter { if case .single = $0 { true } else { false } }
+            + items.filter { if case .stack = $0 { true } else { false } }
     }
 }

@@ -71,8 +71,8 @@ class StackTest(unittest.TestCase):
                           pr([], number=9, head="solo"))
         items = group(sorted(prs, key=lambda p: p.number))
         self.assertEqual(len(items), 2)
-        self.assertEqual([(e.pr.number, e.depth) for e in items[0]], [(1, 0), (2, 1), (3, 2)])
-        self.assertEqual(items[1].number, 9)
+        self.assertEqual(items[0].number, 9)  # lone PRs come before stacks
+        self.assertEqual([(e.pr.number, e.depth) for e in items[1]], [(1, 0), (2, 1), (3, 2)])
 
     def test_branching_stack_stays_together(self):
         prs = parse_nodes(pr([], number=1, head="a"), pr([], number=2, base="a"), pr([], number=3, base="a"))
