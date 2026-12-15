@@ -2,10 +2,10 @@ cask "pr-status-bar" do
   version "0.0.0"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
 
-  url "https://github.com/JordanChazottes/pr-status-bar/releases/download/v#{version}/PRStatusBar-#{version}.zip"
+  url "https://github.com/helblinglilly/pr-status-bar/releases/download/v#{version}/PRStatusBar-#{version}.zip"
   name "PR Status Bar"
   desc "Menu bar app showing the review status of your open GitHub pull requests"
-  homepage "https://github.com/JordanChazottes/pr-status-bar"
+  homepage "https://github.com/helblinglilly/pr-status-bar"
 
   depends_on arch: :arm64
   depends_on formula: "gh"
@@ -21,7 +21,7 @@ cask "pr-status-bar" do
         must_succeed: false
   end
 
-  uninstall quit: "dev.jordanchazottes.pr-status-bar"
+  uninstall quit: "dev.helblinglilly.pr-status-bar"
 
   caveats <<~EOS
     PR Status Bar reads your PRs through the gh CLI. If you haven't yet:

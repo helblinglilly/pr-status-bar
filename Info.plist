@@ -7,7 +7,7 @@
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>dev.jordanchazottes.pr-status-bar</string>
+    <string>dev.helblinglilly.pr-status-bar</string>
     <key>CFBundleName</key>
     <string>PRStatusBar</string>
     <key>CFBundleDisplayName</key>

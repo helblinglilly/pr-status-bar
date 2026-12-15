@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-OWNER=JordanChazottes
+OWNER=helblinglilly
 REPO="$OWNER/pr-status-bar"
 TAP="$OWNER/homebrew-pr-status-bar"
 CASK_PATH=Casks/pr-status-bar.rb

@@ -24,7 +24,7 @@ The macOS dropdown has a **Merged** tab (the Linux tray a **Merged** submenu) li
 ## Install (macOS)
 
 ```sh
-brew tap JordanChazottes/pr-status-bar
+brew tap helblinglilly/pr-status-bar
 brew install --cask pr-status-bar
 open -a PRStatusBar
 ```
@@ -47,7 +47,7 @@ sudo pacman -S git python-gobject libayatana-appindicator github-cli            
 
 # 2. Log gh in, then install from a clone
 gh auth login
-git clone https://github.com/JordanChazottes/pr-status-bar.git
+git clone https://github.com/helblinglilly/pr-status-bar.git
 cd pr-status-bar
 ./linux/install.sh            # installs to ~/.local, autostarts on login, launches
 ```
@@ -82,9 +82,11 @@ Team, org and search query live in `Config` in `Sources/PRStatusCore/GitHubRespo
 ```
 
 Builds and tests on this Mac, publishes `PRStatusBar-0.2.0.zip` as a GitHub release and
-bumps the cask in [homebrew-pr-status-bar](https://github.com/JordanChazottes/homebrew-pr-status-bar).
+bumps the cask in [homebrew-pr-status-bar](https://github.com/helblinglilly/homebrew-pr-status-bar).
 The source of that cask lives in `homebrew/Casks/`.
 
 ## License
 
 MIT
+
+Forked from [JordanChazottes/pr-status-bar](https://github.com/JordanChazottes/pr-status-bar).
