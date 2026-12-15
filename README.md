@@ -14,7 +14,9 @@ Menu bar reads `ready/total` with a seal when nothing needs you, or
 **Needs you** = changes requested, unresolved threads, conflicts or red CI.
 
 Stacked PRs (a PR whose base branch is another PR's head branch) are grouped under a
-"Stack of N" header, bottom PR first and indented one step per level.
+"Stack of N" header, bottom PR first and indented one step per level, with an accent bar
+down the side on macOS (separators in the Linux tray). Lone PRs come first, then the stacks. When GitHub knows the stack, clicking
+its header opens the stack page (`github.com/<repo>/stack/<number>`).
 
 Click a row to open the PR. Polls every 2 minutes.
 
@@ -32,6 +34,16 @@ open -a PRStatusBar
 
 Requires an Apple Silicon Mac on macOS 13+. It has no auth of its own: it shells out to
 the `gh` CLI (installed by the cask), so `gh auth login` is all it needs.
+
+Coming from the original `JordanChazottes/pr-status-bar` tap? Switch over with:
+
+```sh
+brew uninstall --cask jordanchazottes/pr-status-bar/pr-status-bar
+brew untap jordanchazottes/pr-status-bar
+```
+
+then run the install above. The app has its own bundle ID now, so add it to Login Items again
+if it started at login before.
 
 ## Install (Linux)
 
@@ -79,10 +91,10 @@ Team, org and search query live in `Config` in `Sources/PRStatusCore/GitHubRespo
 ## Release
 
 ```sh
-./release.sh 0.2.0
+./release.sh 0.3.0
 ```
 
-Builds and tests on this Mac, publishes `PRStatusBar-0.2.0.zip` as a GitHub release and
+Commit and push first. Builds and tests on this Mac, publishes `PRStatusBar-0.3.0.zip` as a GitHub release and
 bumps the cask in [homebrew-pr-status-bar](https://github.com/helblinglilly/homebrew-pr-status-bar).
 The source of that cask lives in `homebrew/Casks/`.
 
