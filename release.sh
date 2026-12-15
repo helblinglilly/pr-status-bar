@@ -32,7 +32,7 @@ SHA="$(shasum -a 256 ".build/$ZIP" | awk '{print $1}')"
 COMMIT="$(git rev-parse HEAD)"
 gh api "repos/$REPO/commits/$COMMIT" --silent 2>/dev/null || { echo "Push $COMMIT to $REPO first" >&2; exit 1; }
 gh release create "v$VERSION" ".build/$ZIP" --repo "$REPO" --target "$COMMIT" --title "v$VERSION" \
-    --notes "brew tap $OWNER/pr-status-bar && brew install --cask pr-status-bar"
+    --notes "brew tap $OWNER/pr-status-bar && brew trust $OWNER/pr-status-bar && brew install --cask pr-status-bar"
 
 current="$(gh api "repos/$TAP/contents/$CASK_PATH")"
 updated="$(gh api "repos/$TAP/contents/$CASK_PATH" -H "Accept: application/vnd.github.raw" \

@@ -25,6 +25,7 @@ The macOS dropdown has a **Merged** tab (the Linux tray a **Merged** submenu) li
 
 ```sh
 brew tap helblinglilly/pr-status-bar
+brew trust helblinglilly/pr-status-bar
 brew install --cask pr-status-bar
 open -a PRStatusBar
 ```
