@@ -9,10 +9,10 @@ public enum Config {
     public static let mergedLimit = 5
 
     // GitHub search can't sort by merge date, only by last update, so over-fetch
-    // and sort by mergedAt client-side.
+    // and sort by mergedAt client-side. The extra also leaves room for the owner filter.
     public static let mergedGraphQL = """
     query {
-      search(query: "\(mergedSearchQuery)", type: ISSUE, first: 20) {
+      search(query: "\(mergedSearchQuery)", type: ISSUE, first: 50) {
         nodes {
           ... on PullRequest {
             number title url mergedAt

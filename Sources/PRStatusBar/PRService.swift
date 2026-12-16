@@ -20,7 +20,63 @@ final class PRService: ObservableObject {
     @Published private(set) var mergedError: String?
     @Published var tab: Tab = .open
     @Published private(set) var lastUpdated: Date?
+    /// Text typed into the options window's "add owner" field.
+    @Published var ownerDraft = ""
+    @Published var filter: OwnerFilter {
+        didSet {
+            guard filter != oldValue else { return }
+            if let data = try? JSONEncoder().encode(filter) { UserDefaults.standard.set(data, forKey: Self.filterKey) }
+            applyFilter()
+        }
+    }
+
+    /// Off by default. While on, the dropdown shows only open PRs and merged ones aren't fetched.
+    @Published var hideMerged = UserDefaults.standard.bool(forKey: PRService.hideMergedKey) {
+        didSet {
+            UserDefaults.standard.set(hideMerged, forKey: Self.hideMergedKey)
+            if hideMerged {
+                tab = .open
+            } else {
+                Task { await refreshMerged(); applyFilter() }
+            }
+        }
+    }
+
+    // Unfiltered results of the last fetch, so a filter change shows at once without refetching.
+    private var allOpen: [PullRequest]?
+    private var allMerged: [MergedPullRequest] = []
     private var loop: Task<Void, Never>?
+
+    private static let filterKey = "ownerFilter"
+    private static let hideMergedKey = "hideMergedTab"
+
+    init() {
+        filter = UserDefaults.standard.data(forKey: Self.filterKey)
+            .flatMap { try? JSONDecoder().decode(OwnerFilter.self, from: $0) } ?? OwnerFilter()
+    }
+
+    /// Owners seen in the last fetch plus any already listed, for the options window.
+    var knownOwners: [String] {
+        let seen = ((allOpen ?? []).map(\.repo) + allMerged.map(\.repo)).map(OwnerFilter.owner(of:))
+        var result: [String] = []
+        for owner in seen + filter.owners where !result.contains(where: { $0.caseInsensitiveCompare(owner) == .orderedSame }) {
+            result.append(owner)
+        }
+        return result.sorted { $0.lowercased() < $1.lowercased() }
+    }
+
+    func addDraftOwner() {
+        let owner = ownerDraft.trimmingCharacters(in: .whitespaces)
+        if !owner.isEmpty && !filter.lists(owner) { filter.toggle(owner) }
+        ownerDraft = ""
+    }
+
+    private func applyFilter() {
+        if let allOpen {
+            state = .loaded(allOpen.filter { filter.includes(repo: $0.repo) })
+        }
+        merged = Array(allMerged.filter { filter.includes(repo: $0.repo) }.prefix(Config.mergedLimit))
+    }
 
     private static let interval: Duration = .seconds(120)
 
@@ -38,14 +94,20 @@ final class PRService: ObservableObject {
         do {
             let data = try await GH.run(["api", "graphql", "-f", "query=\(Config.graphQL)"])
             let prs = try GitHubResponse.parse(data)
-            state = .loaded(prs.sorted { ($0.isReady ? 0 : 1, $0.number) < ($1.isReady ? 0 : 1, $1.number) })
+            allOpen = prs.sorted { ($0.isReady ? 0 : 1, $0.number) < ($1.isReady ? 0 : 1, $1.number) }
             lastUpdated = Date()
         } catch {
+            allOpen = nil
             state = .error(String(describing: error))
         }
+        if !hideMerged { await refreshMerged() }
+        applyFilter()
+    }
+
+    private func refreshMerged() async {
         do {
             let data = try await GH.run(["api", "graphql", "-f", "query=\(Config.mergedGraphQL)"])
-            merged = try GitHubResponse.parseMerged(data)
+            allMerged = try GitHubResponse.parseMerged(data, limit: .max)
             mergedError = nil
         } catch {
             mergedError = String(describing: error)

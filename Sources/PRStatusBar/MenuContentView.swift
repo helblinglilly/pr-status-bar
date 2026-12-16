@@ -7,13 +7,15 @@ struct MenuContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Picker("", selection: $service.tab) {
-                ForEach(PRService.Tab.allCases) { Text($0.rawValue).tag($0) }
+            if !service.hideMerged {
+                Picker("", selection: $service.tab) {
+                    ForEach(PRService.Tab.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(10)
+                Divider()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(10)
-            Divider()
             switch service.tab {
             case .open: content
             case .merged: mergedContent
@@ -113,7 +115,14 @@ struct MenuContentView: View {
                 Text("Updated \(date.formatted(date: .omitted, time: .shortened))")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            if service.filter.mode != .all {
+                Text("· \(service.filter.mode == .only ? "Only" : "Hiding") \(service.filter.owners.joined(separator: ", "))")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
             Spacer()
+            Button { OptionsWindow.show(service: service) } label: { Image(systemName: "gearshape") }
+                .help("Options")
             Button("Refresh") { Task { await service.refresh() } }
             Button("Quit") { NSApplication.shared.terminate(nil) }
         }

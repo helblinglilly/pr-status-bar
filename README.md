@@ -23,6 +23,11 @@ Click a row to open the PR. Polls every 2 minutes.
 The macOS dropdown has a **Merged** tab (the Linux tray a **Merged** submenu) listing your last
 5 merged PRs, newest first.
 
+The gear in the macOS footer opens an **Options** window, where you can filter both tabs by repo owner
+(org or user): **Only these** shows just the ticked owners (say `akeneo` at work), **Hide these**
+drops them (say `akeneo` on a personal machine). Owners from your current PRs are listed to tick,
+and you can type in others. You can also hide the Merged tab there. Both choices are saved per machine.
+
 ## Install (macOS)
 
 ```sh

@@ -113,6 +113,19 @@ do {
     check(shown == 2, "a branch cycle neither hangs nor drops PRs")
 }
 
+do {
+    var filter = OwnerFilter()
+    check(filter.includes(repo: "akeneo/x") && filter.includes(repo: "me/y"), "show all includes everything")
+    filter.toggle("Akeneo")
+    filter.mode = .only
+    check(filter.includes(repo: "akeneo/x") && !filter.includes(repo: "me/y"), "only keeps listed owners, ignoring case")
+    filter.mode = .hide
+    check(!filter.includes(repo: "akeneo/x") && filter.includes(repo: "me/y"), "hide drops listed owners")
+    filter.toggle("akeneo")
+    check(filter.owners.isEmpty, "toggling a listed owner again removes it")
+    check(OwnerFilter.owner(of: "helblinglilly/pr-status-bar") == "helblinglilly", "owner is the part before the slash")
+}
+
 if failures > 0 {
     print("\(failures) check(s) failed")
     exit(1)
